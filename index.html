@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>4부문 지역팀장 KPI 평가 대시보드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#FAF8F3;
+    --panel:#FFFFFF;
+    --line:#E7E2D6;
+    --ink-0:#22252B;
+    --ink-1:#6B7078;
+    --ink-2:#9AA0A8;
+    --amber:#DD7A1F;
+    --amber-soft:#F4A94B;
+    --mint:#1E9E6E;
+    --coral:#E0524A;
+    --r1:#DD7A1F;
+    --r2:#1E9E6E;
+    --r3:#3574C4;
+    --r4:#9556B8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink-0);
+    font-family:'Noto Sans KR', sans-serif;
+    padding:32px 24px 64px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:20px;margin-bottom:28px;flex-wrap:wrap;gap:14px;
+  }
+  .eyebrow{
+    font-family:'Space Grotesk',sans-serif;
+    letter-spacing:.18em;text-transform:uppercase;
+    color:var(--amber);font-size:12px;font-weight:600;margin-bottom:8px;
+  }
+  h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-0.01em;color:var(--ink-0);}
+  .sub{color:var(--ink-1);font-size:13.5px;margin-top:6px;}
+  .meta{text-align:right;color:var(--ink-2);font-size:12px;line-height:1.7;}
+  .meta b{color:var(--ink-1);}
+
+  /* Leaderboard */
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px;}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;padding:18px 18px 16px;position:relative;overflow:hidden;
+    box-shadow:0 1px 2px rgba(30,20,0,.03);
+    cursor:pointer;transition:transform .12s, box-shadow .12s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(30,20,0,.07);}
+  .card.selected{outline:2px solid var(--amber);outline-offset:-2px;}
+  .card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--bar-color);
+  }
+  .card .rank{
+    font-family:'Space Grotesk',sans-serif;font-size:11px;color:var(--ink-2);
+    letter-spacing:.12em;text-transform:uppercase;
+  }
+  .card .region-name{font-size:18px;font-weight:700;margin:4px 0 10px;color:var(--ink-0);}
+  .card .score-row{display:flex;align-items:baseline;gap:8px;}
+  .card .score{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;color:var(--ink-0);}
+  .card .score-unit{color:var(--ink-2);font-size:12px;}
+  .card .delta{font-size:12px;margin-top:6px;color:var(--ink-1);}
+  .card .delta.up{color:var(--mint);}
+  .card .delta.down{color:var(--coral);}
+  .badge-rank{
+    position:absolute;top:14px;right:16px;font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:22px;color:var(--ink-2);opacity:.4;
+  }
+  .click-tip{font-size:10.5px;color:var(--ink-2);margin-top:10px;}
+
+  .explain-panel{display:none;margin-bottom:30px;}
+  .explain-panel.open{display:block;}
+  .explain-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;box-shadow:0 1px 2px rgba(30,20,0,.03);
+    border-left:4px solid var(--region-color, var(--amber));
+  }
+  .explain-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px;}
+  .explain-head .name{font-size:17px;font-weight:700;}
+  .explain-head .rank-tag{
+    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:700;
+    color:var(--ink-2);
+  }
+  .explain-trajectory{
+    font-size:13px;color:var(--ink-1);background:#FBF6EC;border:1px solid #F0E4C9;
+    border-radius:8px;padding:9px 13px;margin-bottom:16px;
+  }
+  .explain-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .explain-col h4{
+    font-size:12px;text-transform:uppercase;letter-spacing:.06em;
+    margin:0 0 10px;font-weight:700;
+  }
+  .explain-col.up h4{color:var(--mint);}
+  .explain-col.down h4{color:var(--coral);}
+  .explain-item{
+    display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13.5px;
+    line-height:1.55;
+  }
+  .explain-item .dot{
+    width:7px;height:7px;border-radius:50%;margin-top:6px;flex-shrink:0;
+  }
+  .explain-col.up .dot{background:var(--mint);}
+  .explain-col.down .dot{background:var(--coral);}
+  .explain-item b{color:var(--ink-0);}
+  @media(max-width:700px){ .explain-cols{grid-template-columns:1fr;} }
+
+  /* Panels */
+  .panel{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:22px 22px 8px;margin-bottom:26px;
+    box-shadow:0 1px 2px rgba(30,20,0,.03);
+  }
+  .panel h2{
+    font-size:15px;margin:0 0 4px;font-weight:700;color:var(--ink-0);
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel .panel-sub{color:var(--ink-2);font-size:12px;margin-bottom:14px;}
+  .chart-wrap{position:relative;height:300px;padding-right:56px;}
+  .chart-box{position:relative;height:100%;}
+  .end-label{
+    position:absolute;font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:12.5px;white-space:nowrap;pointer-events:none;
+    transform:translateY(-50%);
+  }
+
+  /* Month tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+  .tab{
+    font-family:'Space Grotesk',sans-serif;
+    padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--ink-1);cursor:pointer;font-size:13px;font-weight:600;
+    transition:.15s;position:relative;
+  }
+  .tab:hover{border-color:var(--amber);color:var(--ink-0);}
+  .tab.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+  .tab .fc-dot{
+    width:5px;height:5px;border-radius:50%;background:var(--mint);
+    display:inline-block;margin-left:5px;vertical-align:middle;
+  }
+  .tab.active .fc-dot{background:#fff;}
+
+  /* Simplified summary table */
+  table{width:100%;border-collapse:collapse;font-size:15px;}
+  thead th{
+    text-align:right;color:#fff;font-weight:700;font-size:14px;
+    letter-spacing:.02em;
+    padding:13px 12px;background:var(--amber);
+  }
+  thead th:first-child{border-radius:8px 0 0 8px;}
+  thead th:last-child{border-radius:0 8px 8px 0;}
+  thead th.item-col{text-align:left;}
+  tbody td{padding:13px 12px;border-bottom:1px solid var(--line);text-align:right;}
+  tbody td.item-col{text-align:left;}
+  tbody tr{cursor:pointer;transition:background .12s;}
+  tbody tr:hover{background:#FBF3E7;}
+  tbody tr.active-row{background:#FCEFDA;}
+  tbody tr:last-child td{border-bottom:none;}
+  .item-name{font-weight:700;color:var(--ink-0);font-size:15.5px;}
+  .item-mult{color:var(--ink-2);font-size:12.5px;margin-left:5px;font-weight:400;}
+  .target-val{color:var(--ink-1);font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;}
+  .cell-val{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--ink-0);font-size:16.5px;}
+  .cell-sub{display:block;font-size:11.5px;color:var(--ink-2);font-weight:400;font-family:'Noto Sans KR',sans-serif;}
+  .achieved-tag{
+    display:inline-block;font-size:9.5px;color:var(--mint);border:1px solid rgba(30,158,110,.4);
+    border-radius:4px;padding:1px 5px;margin-left:5px;font-weight:600;vertical-align:middle;
+  }
+  .click-hint{font-size:10.5px;color:var(--ink-2);margin-bottom:10px;}
+  .table-footnote{font-size:11.5px;color:var(--ink-2);margin-top:10px;}
+
+  /* Item trend detail */
+  .detail-panel{display:none;margin-top:6px;padding-top:18px;border-top:1px dashed var(--line);}
+  .detail-panel.open{display:block;}
+  .detail-title{font-size:14px;font-weight:700;margin-bottom:2px;}
+  .detail-sub{font-size:12px;color:var(--ink-2);margin-bottom:14px;}
+
+  footer{margin-top:34px;color:var(--ink-2);font-size:11.5px;line-height:1.9;border-top:1px solid var(--line);padding-top:16px;}
+  footer b{color:var(--ink-1);}
+
+  @media(max-width:820px){
+    .board{grid-template-columns:repeat(2,1fr);}
+    table{font-size:12px;}
+    .chart-wrap{padding-right:8px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Division 4 · 지역팀장 역량평가</div>
+      <h1>지역팀장 역량평가 예상 대시보드</h1>
+      <div class="sub">3월~6월 실적 + 7~9월 추정 · 항목 7개 가중합산 방식 · 만점 200점</div>
+    </div>
+    <div class="meta">
+      <div><b>기준</b> · 누계 실적</div>
+      <div><b>업데이트</b> · 2026.07</div>
+    </div>
+  </header>
+
+  <div class="board" id="board"></div>
+  <div class="explain-panel" id="explainPanel"></div>
+
+  <div class="panel">
+    <h2>총점 추이 (3월 → 9월 추정)</h2>
+    <div class="panel-sub">지역별 가중합산 총점 · 실선(3~6월 실적) / 점선(7~9월 추정)</div>
+    <div class="chart-wrap"><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
+  </div>
+
+  <div class="panel">
+    <h2>월별 항목 요약</h2>
+    <div class="panel-sub">항목을 클릭하면 3~9월 지역별 추이 그래프를 볼 수 있습니다</div>
+    <div class="tabs" id="tabs"></div>
+    <div id="forecastNote"></div>
+    <table>
+      <thead>
+        <tr>
+          <th class="item-col">항목(가중치)</th>
+          <th>목표</th>
+          <th>1지역</th>
+          <th>2지역</th>
+          <th>3지역</th>
+          <th>4지역</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="table-footnote">*손익개선타겟점 개선율은 M-1월 실적 반영 (EX. 9월 → 8월 실적)</div>
+
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-title" id="detailTitle"></div>
+      <div class="detail-sub" id="detailSub"></div>
+      <div class="chart-wrap"><div class="chart-box"><canvas id="itemChart"></canvas></div></div>
+    </div>
+  </div>
+
+
+</div>
+
+<script>
+const DATA = {"months": [3, 4, 5, 6, 7, 8, 9], "historic_months": [3, 4, 5, 6], "forecast_months": [7, 8, 9], "regions": [1, 2, 3, 4], "items": [{"key": "순증가", "label": "순증가", "multiplier": 4, "weight_percent": 40}, {"key": "FCS", "label": "FCS 순증가", "multiplier": 1.5, "weight_percent": 15}, {"key": "SB", "label": "S&B 손익개선 점포수", "multiplier": 1, "weight_percent": 10}, {"key": "손익개선타겟점", "label": "손익개선 타겟점 개선율", "multiplier": 2, "weight_percent": 20}, {"key": "FF", "label": "FF 신장율", "multiplier": 0.5, "weight_percent": 5}, {"key": "GSPAY", "label": "GS PAY 결제 구성비", "multiplier": 0.5, "weight_percent": 5}, {"key": "연차", "label": "연차사용율", "multiplier": 0.5, "weight_percent": 5}], "data": {"3": {"순증가": {"1": {"actual": 4, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 3, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": -4, "target": 10, "score": 10, "weighted": 40, "achieved": false}, "4": {"actual": -3, "target": 12, "score": 5, "weighted": 20, "achieved": false}}, "FCS": {"1": {"actual": 4, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "2": {"actual": 3, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}, "3": {"actual": 4, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "4": {"actual": 3, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}}, "SB": {"1": {"actual": 1, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "2": {"actual": 1, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "3": {"actual": 0, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "4": {"actual": 2, "target": 10, "score": 20, "weighted": 20, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 45.2, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 48.0, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "3": {"actual": 53.0, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}, "4": {"actual": 48.6, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}}, "FF": {"1": {"actual": 5.2, "target": 10.1, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 9.0, "target": 10.1, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 6.3, "target": 10.1, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 8.9, "target": 10.1, "score": 15, "weighted": 7.5, "achieved": false}}, "GSPAY": {"1": {"actual": 3.14, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.39, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 2.9, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 2.96, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 25.0, "manager": 27.2, "avg": 26.1}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "2": {"actual": {"leader": 22.2, "manager": 23.6, "avg": 22.9}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "3": {"actual": {"leader": 20.3, "manager": 29.6, "avg": 25.0}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "4": {"actual": {"leader": 14.6, "manager": 26.7, "avg": 20.6}, "target": 80.0, "score": 5, "weighted": 2.5, "achieved": false}}}, "4": {"순증가": {"1": {"actual": 5, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 3, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": -6, "target": 10, "score": 5, "weighted": 20, "achieved": false}, "4": {"actual": -1, "target": 12, "score": 10, "weighted": 40, "achieved": false}}, "FCS": {"1": {"actual": 6, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "2": {"actual": 4, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}, "3": {"actual": 6, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "4": {"actual": 6, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}}, "SB": {"1": {"actual": 1, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "2": {"actual": 1, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "3": {"actual": 0, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "4": {"actual": 2, "target": 10, "score": 20, "weighted": 20, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 42.1, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 46.7, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}, "3": {"actual": 47.0, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}, "4": {"actual": 45.7, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}}, "FF": {"1": {"actual": 6.84, "target": 10.7, "score": 10, "weighted": 5.0, "achieved": false}, "2": {"actual": 9.69, "target": 10.7, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 6.79, "target": 10.7, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 9.88, "target": 10.7, "score": 20, "weighted": 10.0, "achieved": false}}, "GSPAY": {"1": {"actual": 3.18, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.38, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 2.95, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.01, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 32.0, "manager": 31.0, "avg": 31.5}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "2": {"actual": {"leader": 30.0, "manager": 28.0, "avg": 29.0}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": {"leader": 23.0, "manager": 30.0, "avg": 26.5}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "4": {"actual": {"leader": 19.0, "manager": 31.0, "avg": 25.0}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}, "5": {"순증가": {"1": {"actual": 5, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 3, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": -2, "target": 10, "score": 10, "weighted": 40, "achieved": false}, "4": {"actual": -1, "target": 12, "score": 5, "weighted": 20, "achieved": false}}, "FCS": {"1": {"actual": 7, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "2": {"actual": 4, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}, "3": {"actual": 9, "target": 16, "score": 20, "weighted": 30.0, "achieved": false}, "4": {"actual": 7, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}}, "SB": {"1": {"actual": 1, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "2": {"actual": 2, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "3": {"actual": 0, "target": 10, "score": 5, "weighted": 5, "achieved": false}, "4": {"actual": 2, "target": 10, "score": 15, "weighted": 15, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 38.0, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 42.4, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "3": {"actual": 46.0, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}, "4": {"actual": 45.2, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}}, "FF": {"1": {"actual": 7.0, "target": 10.7, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 9.5, "target": 10.7, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 7.1, "target": 10.7, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 9.6, "target": 10.7, "score": 20, "weighted": 10.0, "achieved": false}}, "GSPAY": {"1": {"actual": 3.18, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.35, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 2.98, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.02, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 40.7, "manager": 35.8, "avg": 38.2}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "2": {"actual": {"leader": 39.8, "manager": 34.2, "avg": 37.0}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "3": {"actual": {"leader": 29.4, "manager": 35.4, "avg": 32.4}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": {"leader": 23.4, "manager": 37.7, "avg": 30.6}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}, "6": {"순증가": {"1": {"actual": 6, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "2": {"actual": 6, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": 0, "target": 10, "score": 10, "weighted": 40, "achieved": false}, "4": {"actual": -1, "target": 12, "score": 5, "weighted": 20, "achieved": false}}, "FCS": {"1": {"actual": 8, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "2": {"actual": 5, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}, "3": {"actual": 11, "target": 16, "score": 20, "weighted": 30.0, "achieved": false}, "4": {"actual": 8, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}}, "SB": {"1": {"actual": 2, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "2": {"actual": 5, "target": 10, "score": 20, "weighted": 20, "achieved": false}, "3": {"actual": 1, "target": 10, "score": 5, "weighted": 5, "achieved": false}, "4": {"actual": 3, "target": 10, "score": 15, "weighted": 15, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 42.5, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 46.7, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "3": {"actual": 50.2, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}, "4": {"actual": 51.9, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}}, "FF": {"1": {"actual": 6.8, "target": 10.2, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 9.1, "target": 10.2, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 7.1, "target": 10.2, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 10.4, "target": 10.2, "score": 20, "weighted": 10.0, "achieved": true}}, "GSPAY": {"1": {"actual": 3.26, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.56, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 3.1, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.14, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 40.7, "manager": 35.8, "avg": 38.2}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "2": {"actual": {"leader": 39.8, "manager": 34.2, "avg": 37.0}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "3": {"actual": {"leader": 29.4, "manager": 35.4, "avg": 32.4}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": {"leader": 23.4, "manager": 37.7, "avg": 30.6}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}, "7": {"순증가": {"1": {"actual": 8, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 7, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": 0, "target": 10, "score": 5, "weighted": 20, "achieved": false}, "4": {"actual": 1, "target": 12, "score": 10, "weighted": 40, "achieved": false}}, "FCS": {"1": {"actual": 15, "target": 16, "score": 20, "weighted": 30.0, "achieved": false}, "2": {"actual": 7, "target": 16, "score": 5, "weighted": 7.5, "achieved": false}, "3": {"actual": 13, "target": 16, "score": 15, "weighted": 22.5, "achieved": false}, "4": {"actual": 12, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}}, "SB": {"1": {"actual": 2, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "2": {"actual": 7, "target": 10, "score": 20, "weighted": 20, "achieved": false}, "3": {"actual": 2, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "4": {"actual": 4, "target": 10, "score": 15, "weighted": 15, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 44.3, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 47.2, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "3": {"actual": 47.4, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}, "4": {"actual": 51.0, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}}, "FF": {"1": {"actual": 7.03, "target": 10.4, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 8.95, "target": 10.4, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 7.28, "target": 10.4, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 10.87, "target": 10.4, "score": 20, "weighted": 10.0, "achieved": true}}, "GSPAY": {"1": {"actual": 3.31, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.65, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 3.18, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.21, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 57.0, "manager": 44.7, "avg": 50.8}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": {"leader": 58.1, "manager": 45.4, "avg": 51.7}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": {"leader": 39.7, "manager": 42.9, "avg": 41.3}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": {"leader": 34.3, "manager": 49.5, "avg": 41.9}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}, "8": {"순증가": {"1": {"actual": 9, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 8, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": 1, "target": 10, "score": 5, "weighted": 20, "achieved": false}, "4": {"actual": 2, "target": 12, "score": 10, "weighted": 40, "achieved": false}}, "FCS": {"1": {"actual": 19, "target": 16, "score": 20, "weighted": 30.0, "achieved": true}, "2": {"actual": 10, "target": 16, "score": 5, "weighted": 7.5, "achieved": false}, "3": {"actual": 16, "target": 16, "score": 20, "weighted": 30.0, "achieved": true}, "4": {"actual": 13, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}}, "SB": {"1": {"actual": 3, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "2": {"actual": 9, "target": 10, "score": 20, "weighted": 20, "achieved": false}, "3": {"actual": 2, "target": 10, "score": 5, "weighted": 5, "achieved": false}, "4": {"actual": 4, "target": 10, "score": 15, "weighted": 15, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 47.1, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "2": {"actual": 51.1, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}, "3": {"actual": 49.8, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "4": {"actual": 54.3, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}}, "FF": {"1": {"actual": 7.25, "target": 10.5, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 8.8, "target": 10.5, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 7.47, "target": 10.5, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 11.34, "target": 10.5, "score": 20, "weighted": 10.0, "achieved": true}}, "GSPAY": {"1": {"actual": 3.35, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.75, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 3.26, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.28, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 73.2, "manager": 53.7, "avg": 63.4}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": {"leader": 76.3, "manager": 56.6, "avg": 66.5}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": {"leader": 50.1, "manager": 50.3, "avg": 50.2}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": {"leader": 45.2, "manager": 61.3, "avg": 53.2}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}, "9": {"순증가": {"1": {"actual": 11, "target": 15, "score": 20, "weighted": 80, "achieved": false}, "2": {"actual": 10, "target": 15, "score": 15, "weighted": 60, "achieved": false}, "3": {"actual": 3, "target": 10, "score": 10, "weighted": 40, "achieved": false}, "4": {"actual": 3, "target": 12, "score": 5, "weighted": 20, "achieved": false}}, "FCS": {"1": {"actual": 20, "target": 16, "score": 20, "weighted": 30.0, "achieved": true}, "2": {"actual": 11, "target": 16, "score": 5, "weighted": 7.5, "achieved": false}, "3": {"actual": 17, "target": 16, "score": 20, "weighted": 30.0, "achieved": true}, "4": {"actual": 14, "target": 16, "score": 10, "weighted": 15.0, "achieved": false}}, "SB": {"1": {"actual": 4, "target": 10, "score": 15, "weighted": 15, "achieved": false}, "2": {"actual": 10, "target": 10, "score": 20, "weighted": 20, "achieved": true}, "3": {"actual": 2, "target": 10, "score": 10, "weighted": 10, "achieved": false}, "4": {"actual": 4, "target": 10, "score": 15, "weighted": 15, "achieved": false}}, "손익개선타겟점": {"1": {"actual": 48.9, "target": 65.0, "score": 10, "weighted": 20, "achieved": false}, "2": {"actual": 53.3, "target": 65.0, "score": 15, "weighted": 30, "achieved": false}, "3": {"actual": 48.8, "target": 65.0, "score": 5, "weighted": 10, "achieved": false}, "4": {"actual": 57.6, "target": 65.0, "score": 20, "weighted": 40, "achieved": false}}, "FF": {"1": {"actual": 7.48, "target": 10.3, "score": 5, "weighted": 2.5, "achieved": false}, "2": {"actual": 8.65, "target": 10.3, "score": 15, "weighted": 7.5, "achieved": false}, "3": {"actual": 7.65, "target": 10.3, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": 11.81, "target": 10.3, "score": 20, "weighted": 10.0, "achieved": true}}, "GSPAY": {"1": {"actual": 3.4, "target": 4.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": 3.84, "target": 4.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": 3.33, "target": 4.0, "score": 5, "weighted": 2.5, "achieved": false}, "4": {"actual": 3.36, "target": 4.0, "score": 10, "weighted": 5.0, "achieved": false}}, "연차": {"1": {"actual": {"leader": 83.4, "manager": 59.2, "avg": 71.3}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}, "2": {"actual": {"leader": 87.8, "manager": 63.6, "avg": 75.7}, "target": 80.0, "score": 20, "weighted": 10.0, "achieved": false}, "3": {"actual": {"leader": 56.5, "manager": 55.0, "avg": 55.8}, "target": 80.0, "score": 10, "weighted": 5.0, "achieved": false}, "4": {"actual": {"leader": 52.0, "manager": 68.7, "avg": 60.3}, "target": 80.0, "score": 15, "weighted": 7.5, "achieved": false}}}}, "totals": {"3": {"1": 147.5, "2": 135.0, "3": 127.5, "4": 100.0}, "4": {"1": 150.0, "2": 145.0, "3": 105.0, "4": 125.0}, "5": {"1": 142.5, "2": 132.5, "3": 127.5, "4": 110.0}, "6": {"1": 122.5, "2": 137.5, "3": 117.5, "4": 120.0}, "7": {"1": 147.5, "2": 135.0, "3": 95.0, "4": 132.5}, "8": {"1": 147.5, "2": 145.0, "3": 87.5, "4": 132.5}, "9": {"1": 162.5, "2": 145.0, "3": 102.5, "4": 112.5}}};
+
+const REGION_COLOR_HEX = {1:'#DD7A1F',2:'#1E9E6E',3:'#3574C4',4:'#9556B8'};
+const REGION_NAME = {1:'1지역',2:'2지역',3:'3지역',4:'4지역'};
+
+function fmtActualCell(item, actual){
+  if(item.key === '연차'){
+    return `<span class="cell-val">${actual.avg.toFixed(1)}%</span><span class="cell-sub">리더 ${actual.leader.toFixed(1)}% · 매니저 ${actual.manager.toFixed(1)}%</span>`;
+  }
+  if(item.key==='손익개선타겟점'){
+    return `<span class="cell-val">${actual.toFixed(1)}%</span>`;
+  }
+  if(['FF','GSPAY'].includes(item.key)){
+    return `<span class="cell-val">${actual.toFixed(2)}%</span>`;
+  }
+  return `<span class="cell-val">${actual}</span><span class="cell-sub">점</span>`;
+}
+function fmtTarget(item, target){
+  if(item.key==='순증가' || item.key==='FCS' || item.key==='SB') return `${target}점`;
+  return `${target.toFixed(1)}%`;
+}
+function itemValueForChart(item, cell){
+  if(item.key==='연차') return cell.actual.avg;
+  return cell.actual;
+}
+
+// ---------- Rank explanation (executive-report style narrative) ----------
+let selectedRegion = null;
+
+function fmtActualShort(item, cell){
+  if(item.key==='연차') return `${cell.actual.avg.toFixed(1)}%`;
+  if(item.key==='순증가' || item.key==='FCS' || item.key==='SB') return `${cell.actual}점`;
+  return `${cell.actual.toFixed(item.key==='손익개선타겟점'?1:2)}%`;
+}
+function rawVal(item, cell){
+  if(item.key==='연차') return cell.actual.avg;
+  return cell.actual;
+}
+
+// Manually supplied qualitative context that the numbers alone can't convey
+const EXTRA_NOTES = {
+  'FCS_2': `특히 3월과 5월에 걸쳐 FCS 컨셉 매장 철수가 총 2개 점포 발생하며 순증가에 마이너스 요인으로 작용했습니다.`,
+  'FCS_3': `타 지역 대비 FCS 신규점 집중 오픈이 실적에 크게 기여했습니다.`
+};
+
+// Build a short, qualitative description of the recent trend (no raw number dump)
+function trendMood(v3,v4,v5,v6){
+  const d2=v5-v4, d3=v6-v5;
+  if(d3>0 && d2<=0) return {text:`최근 두 달 사이 반등하며 회복세`, positive:true};
+  if(d3>0 && d3>=d2 && d2>=0) return {text:`최근으로 올수록 증가폭이 커지는 상승세`, positive:true};
+  if(d3>0) return {text:`완만한 개선 흐름`, positive:true};
+  if(d3<0 && d2<0) return {text:`최근 두 달 연속 둔화되는 흐름`, positive:false};
+  if(d3<0) return {text:`최근 들어 다소 주춤한 흐름`, positive:false};
+  return {text:`큰 변동 없이 안정적인 흐름`, positive:null};
+}
+
+function regionMetric(item, r, month){
+  const cell = DATA.data[month][item.key][r];
+  const actual = rawVal(item, cell);
+  const target = cell.target;
+  if(actual >= 0) return {group:0, metric: actual/target};
+  return {group:1, metric: -(target-actual)};
+}
+
+// Ranks regions by target-adjusted achievement (rate for non-negative actuals, gap-to-target
+// for negative ones), matching the real scoring logic — NOT simply by raw actual value.
+// This matters especially for 순증가, where each region has a different target.
+function rankAt(item, r, month){
+  const scored = DATA.regions.map(rr=>({rr, ...regionMetric(item, rr, month)}));
+  scored.sort((a,b)=> a.group-b.group || b.metric-a.metric);
+  return scored.findIndex(x=>x.rr===r) + 1;
+}
+
+function topRegionAt(item, month){
+  const scored = DATA.regions.map(rr=>({rr, ...regionMetric(item, rr, month)}));
+  scored.sort((a,b)=> a.group-b.group || b.metric-a.metric);
+  return scored[0];
+}
+
+function heldTopMajority(item, r){
+  const months = [3,4,5,6];
+  const count = months.filter(m=>rankAt(item, r, m)===1).length;
+  return count >= 3;
+}
+
+// If a region has been stuck at (roughly) the same rank across most of 3~9월, surface that
+// pattern directly instead of a generic month-to-month trend line.
+function persistentRankNote(item, r){
+  const months = [3,4,5,6,7,8,9];
+  const ranks = months.map(m=>rankAt(item, r, m));
+  const counts = {};
+  ranks.forEach(rk=>counts[rk]=(counts[rk]||0)+1);
+  const modeRank = Object.keys(counts).reduce((a,b)=>counts[a]>=counts[b]?a:b);
+  const modeCount = counts[modeRank];
+  if(modeCount >= 5 && Number(modeRank) === ranks[ranks.length-1]){
+    return Number(modeRank);
+  }
+  return null;
+}
+
+function methodShort(item){
+  switch(item.key){
+    case 'FCS': return `지역팀이 제출한 3분기 계획 점포 수를 반영한 값`;
+    case '손익개선타겟점': return `부문 최근 추세를 바탕으로 9월까지 실적을 추론한 값`;
+    case '연차': return `연말까지 전원 소진해야 하는 일정을 감안해 여름철 소진 속도를 가속 반영한 추정치`;
+    default: return `최근 추세를 연장해 9월까지 추정한 값`;
+  }
+}
+
+const MAX_WEIGHT = Math.max(...DATA.items.map(it=>it.weight_percent));
+
+function buildNarrative(item, r, isStrength){
+  const d = DATA.data;
+  const cell9 = d[9][item.key][r];
+  const v3 = rawVal(item, d[3][item.key][r]);
+  const v4 = rawVal(item, d[4][item.key][r]);
+  const v5 = rawVal(item, d[5][item.key][r]);
+  const v6 = rawVal(item, d[6][item.key][r]);
+  const v9raw = rawVal(item, cell9);
+  const unit = (item.key==='순증가'||item.key==='FCS'||item.key==='SB') ? '점' : '%';
+
+  const method = methodShort(item);
+  const targetStr = fmtTarget(item, cell9.target);
+  const actualStr = fmtActualShort(item, cell9);
+  const rank6 = rankAt(item, r, 6);
+  const rank9 = rankAt(item, r, 9);
+  const extra = EXTRA_NOTES[`${item.key}_${r}`] ? ` ${EXTRA_NOTES[`${item.key}_${r}`]}` : '';
+  const top = topRegionAt(item, 9);
+  const topStr = fmtActualShort(item, d[9][item.key][top.rr]);
+
+  if(isStrength){
+    const mood = trendMood(v3,v4,v5,v6);
+    const base = `${mood.text}입니다(6월 ${v6}${unit} → 9월 ${actualStr} 추정). ${method}입니다.`;
+    if(cell9.achieved){
+      return `${base} 목표(${targetStr})를 넘어서, 4개 지역 중 가장 우수한 성과입니다.${extra}`;
+    }
+    if(rank9===1){
+      const leadIn = item.key==='순증가'
+        ? `출점 및 폐점을 안정적으로 관리하며 지속적으로 1위를 유지하고 있습니다.`
+        : `아직 목표(${targetStr})에는 못 미치지만, 4개 지역 중 가장 앞선 실적입니다.`;
+      return `${base} ${leadIn}${extra}`;
+    }
+    if(rank9<rank6){
+      return `${base} 6월 ${rank6}위에서 9월 ${rank9}위로 순위가 오르며 개선 흐름이 뚜렷합니다.${extra}`;
+    }
+    return `${base} 4개 지역 중 ${rank9}위 수준으로 준수한 성과를 유지하고 있습니다.${extra}`;
+  }
+
+  // ----- weakness narratives (must always end by explaining WHY the score is a drag) -----
+  const persistRank = persistentRankNote(item, r);
+  if(persistRank){
+    const trendLine = `3월 이후 지속적으로 지역 내 ${persistRank}위에 머물러 있으며, 뚜렷한 개선을 보이지 못하고 있는 항목입니다(6월 ${v6}${unit} → 9월 ${actualStr} 추정).`;
+    const weightNote = (item.weight_percent >= MAX_WEIGHT)
+      ? ` 특히 ${item.label}은 전체 항목 중 가중치가 가장 높은 항목(${item.weight_percent}%)으로, 이 부문에서 낮은 점수를 받은 것이 총점 하락에 큰 영향을 미쳤습니다.`
+      : '';
+    return `${trendLine} ${method}입니다. 타 지역은 실적이 꾸준히 개선되는 흐름을 보이는 반면, 이 지역은 목표(${targetStr})에도 못 미치며 1위 ${REGION_NAME[top.rr]}(${topStr})와의 격차도 좁혀지지 않고 있습니다.${weightNote}${extra}`;
+  }
+
+  // Case: region led this item for most of the year but has since been overtaken
+  if(heldTopMajority(item, r) && rank9>1){
+    const aheadRegions = DATA.regions
+      .filter(rr=>rr!==r && rankAt(item, rr, 9) < rank9)
+      .sort((a,b)=>rankAt(item,a,9)-rankAt(item,b,9));
+    const aheadNames = aheadRegions.map(rr=>REGION_NAME[rr]);
+    const aheadListStr = aheadNames.length>1
+      ? aheadNames.slice(0,-1).join(', ') + ' 및 ' + aheadNames[aheadNames.length-1]
+      : aheadNames[0];
+
+    const rTarget = DATA.data[9][item.key][r].target;
+    const lowerTargetRegion = aheadRegions.find(rr=>DATA.data[9][item.key][rr].target < rTarget);
+    const extraClause = lowerTargetRegion
+      ? ` 특히 목표 수치가 상대적으로 낮은 ${REGION_NAME[lowerTargetRegion]}의 실적까지 개선되며 목표 대비 달성률 순위에서 밀렸습니다.`
+      : '';
+
+    const leadPhrase = item.key==='순증가'
+      ? `출점 및 폐점을 안정적으로 관리하며 지속적으로 1위를 유지해왔으나`
+      : `그동안 지속적으로 1위를 유지해왔으나`;
+
+    const weightNote = (item.weight_percent >= MAX_WEIGHT)
+      ? ` 가장 높은 가중치를 지닌 ${item.label} 항목에서 점수가 크게 낮아진 것이 총점 하락의 주된 요인입니다.`
+      : '';
+
+    return `${leadPhrase} 최근 ${aheadListStr}의 개선 추세가 더 가팔라, 목표 대비 달성률 기준 4개 지역 중 ${rank9}위로 밀려났습니다.${extraClause}${weightNote} ${method}입니다.${extra}`;
+  }
+
+  const mood = trendMood(v3,v4,v5,v6);
+
+  // Case: flat/stagnant trend while peers are improving — must state this plainly, not as
+  // a neutral "stable" line, since a stall is precisely why the score is dragging.
+  if(mood.positive === null){
+    const weightNote = (item.weight_percent >= MAX_WEIGHT)
+      ? ` 특히 ${item.label}은 전체 항목 중 가중치가 가장 높은 항목(${item.weight_percent}%)으로, 이 부문에서 낮은 점수를 받은 것이 총점 하락에 큰 영향을 미쳤습니다.`
+      : '';
+    return `${actualStr}에 머물며 지속적으로 개선되지 못하고 있는 반면, 타 지역은 실적이 꾸준히 개선되는 흐름을 보이고 있습니다. ${method}입니다. 목표(${targetStr})에는 여전히 못 미쳐 4개 지역 중 ${rank9}위에 머물고 있습니다.${weightNote}${extra}`;
+  }
+
+  const base = `${mood.text}입니다(6월 ${v6}${unit} → 9월 ${actualStr} 추정). ${method}입니다.`;
+
+  if(rank9>rank6){
+    return `${base} 개선 흐름이나, 6월 ${rank6}위에서 9월 ${rank9}위로 오히려 순위가 밀려나며 격차가 더 벌어지고 있습니다.${extra}`;
+  }
+  if(mood.positive && top.rr!==r){
+    const selfGrowth = +(v9raw - v6).toFixed(1);
+    const topGrowth = +(rawVal(item, d[9][item.key][top.rr]) - rawVal(item, d[6][item.key][top.rr])).toFixed(1);
+    if(selfGrowth>0 && topGrowth>selfGrowth){
+      return `${base} 당 지역도 견조한 흐름(6월 대비 ${selfGrowth>=0?'+':''}${selfGrowth}${unit})을 보였으나, ${REGION_NAME[top.rr]}의 상승폭(${topGrowth>=0?'+':''}${topGrowth}${unit})이 더 커 4개 지역 중 ${rank9}위로 밀린 것으로 분석됩니다.${extra}`;
+    }
+  }
+  return `${base} 목표(${targetStr})에는 여전히 못 미치고 1위 ${REGION_NAME[top.rr]}(${topStr})와의 격차도 좁혀지지 않아, 4개 지역 중 ${rank9}위에 머물고 있습니다.${extra}`;
+}
+
+function renderBoard(){
+  const board = document.getElementById('board');
+  const totals9 = DATA.totals[9];
+  const totals6 = DATA.totals[6];
+  const ranked = DATA.regions.slice().sort((a,b)=>totals9[b]-totals9[a]);
+  board.innerHTML = '';
+  ranked.forEach((r, idx)=>{
+    const t9 = totals9[r], t6 = totals6[r];
+    const diff = +(t9-t6).toFixed(1);
+    const dirClass = diff>0?'up':(diff<0?'down':'');
+    const arrow = diff>0?'▲':(diff<0?'▼':'—');
+    const card = document.createElement('div');
+    card.className='card' + (selectedRegion===r ? ' selected' : '');
+    card.style.setProperty('--bar-color', REGION_COLOR_HEX[r]);
+    card.innerHTML = `
+      <div class="badge-rank">#${idx+1}</div>
+      <div class="rank">Projected · 9월</div>
+      <div class="region-name">${REGION_NAME[r]}</div>
+      <div class="score-row"><span class="score">${t9}</span><span class="score-unit">점</span></div>
+      <div class="delta ${dirClass}">${arrow} 6월 대비 ${diff>0?'+':''}${diff}점</div>
+      <div class="click-tip">클릭하면 상세 분석 보기 →</div>
+    `;
+    card.onclick = ()=>{
+      selectedRegion = (selectedRegion===r) ? null : r;
+      renderBoard();
+      renderExplain();
+    };
+    board.appendChild(card);
+  });
+}
+
+function totalRankAt(month, r){
+  const totals = DATA.totals[month];
+  const ranked = DATA.regions.slice().sort((a,b)=>totals[b]-totals[a]);
+  return ranked.indexOf(r) + 1;
+}
+
+function renderExplain(){
+  const panel = document.getElementById('explainPanel');
+  if(!selectedRegion){ panel.classList.remove('open'); panel.innerHTML=''; return; }
+  const r = selectedRegion;
+  const m = 9;
+  const monthData = DATA.data[m];
+  const totals9 = DATA.totals[9];
+  const ranked = DATA.regions.slice().sort((a,b)=>totals9[b]-totals9[a]);
+  const rank = ranked.indexOf(r)+1;
+  const rank3 = totalRankAt(3, r);
+
+  let trajectoryLine = '';
+  if(rank3 !== rank){
+    const dir = rank > rank3 ? '하락' : '상승';
+    trajectoryLine = `<div class="explain-trajectory">총점 기준 순위가 3월 ${rank3}위에서 9월 ${rank}위로 ${dir}했습니다. 아래 항목들이 주된 배경입니다.</div>`;
+  }
+
+  const rows = DATA.items.map(item=>{
+    const cell = monthData[item.key][r];
+    const maxWeighted = 20*item.multiplier;
+    return { item, cell, weighted: cell.weighted, loss: maxWeighted - cell.weighted };
+  });
+
+  const strengths = rows.slice().sort((a,b)=>b.weighted-a.weighted).slice(0,3).filter(x=>x.cell.score>=15);
+  const weaknesses = rows.slice().sort((a,b)=>b.loss-a.loss).slice(0,3).filter(x=>x.cell.score<=10);
+
+  const strengthHtml = strengths.length
+    ? strengths.map(x=>`<div class="explain-item"><span class="dot"></span><span><b>${x.item.label}</b> — ${buildNarrative(x.item, r, true)}</span></div>`).join('')
+    : `<div class="explain-item"><span class="dot"></span><span>뚜렷하게 두드러진 우수 항목은 없습니다.</span></div>`;
+
+  const weaknessHtml = weaknesses.length
+    ? weaknesses.map(x=>`<div class="explain-item"><span class="dot"></span><span><b>${x.item.label}</b> — ${buildNarrative(x.item, r, false)}</span></div>`).join('')
+    : `<div class="explain-item"><span class="dot"></span><span>특별히 개선이 시급한 항목은 없습니다.</span></div>`;
+
+  panel.innerHTML = `
+    <div class="explain-card" style="--region-color:${REGION_COLOR_HEX[r]}">
+      <div class="explain-head">
+        <span class="name">${REGION_NAME[r]}</span>
+        <span class="rank-tag">9월 예상 ${rank}위 · 총점 ${totals9[r]}점</span>
+      </div>
+      ${trajectoryLine}
+      <div class="explain-cols">
+        <div class="explain-col up"><h4>총점 상승 요인</h4>${strengthHtml}</div>
+        <div class="explain-col down"><h4>총점 하락 요인</h4>${weaknessHtml}</div>
+      </div>
+    </div>
+  `;
+  panel.classList.add('open');
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+// ---------- Direct end-labels for line charts ----------
+function attachEndLabels(chart, container, labelFn){
+  // remove old labels
+  container.querySelectorAll('.end-label').forEach(el=>el.remove());
+  const meta0 = chart.getDatasetMeta(0);
+  chart.data.datasets.forEach((ds, i)=>{
+    const meta = chart.getDatasetMeta(i);
+    const lastPoint = meta.data[meta.data.length-1];
+    if(!lastPoint) return;
+    const label = document.createElement('div');
+    label.className='end-label';
+    label.style.left = (lastPoint.x + 8) + 'px';
+    label.style.top = lastPoint.y + 'px';
+    label.style.color = ds.borderColor;
+    label.textContent = labelFn(ds, i);
+    container.appendChild(label);
+  });
+}
+
+// ---------- Trend chart (total score) ----------
+let trendChartInst = null;
+function renderChart(){
+  const ctx = document.getElementById('trendChart');
+  const container = ctx.parentElement;
+  const labels = DATA.months.map(m=>m+'월');
+  const datasets = DATA.regions.map(r=>{
+    const dataPts = DATA.months.map(m=>DATA.totals[m][r]);
+    return {
+      label: REGION_NAME[r],
+      data: dataPts,
+      borderColor: REGION_COLOR_HEX[r],
+      backgroundColor: REGION_COLOR_HEX[r],
+      borderWidth: 2.5,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      tension: 0.3,
+      segment: {
+        borderDash: c => (c.p0DataIndex >= 3) ? [6,4] : undefined
+      }
+    };
+  });
+  trendChartInst = new Chart(ctx, {
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      layout:{padding:{right:6}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#22252B', borderColor:'#E7E2D6', borderWidth:1,
+          titleColor:'#fff', bodyColor:'#E7E2D6', padding:10
+        }
+      },
+      scales:{
+        x:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} },
+        y:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} }
+      },
+      animation:{
+        onComplete: ()=> attachEndLabels(trendChartInst, container, (ds)=>ds.label)
+      }
+    }
+  });
+}
+
+// ---------- Month tabs + summary table ----------
+let currentMonth = 9;
+let activeItemKey = null;
+let itemChartInst = null;
+
+function renderTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  DATA.months.forEach(m=>{
+    const isForecast = DATA.forecast_months.includes(m);
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (m===currentMonth?' active':'');
+    btn.innerHTML = `${m}월${isForecast?'<span class="fc-dot"></span>':''}`;
+    btn.onclick = ()=>{ currentMonth = m; renderTabs(); renderTable(); };
+    tabs.appendChild(btn);
+  });
+}
+
+function renderTable(){
+  const note = document.getElementById('forecastNote');
+  if(DATA.forecast_months.includes(currentMonth)){
+    note.innerHTML = `<div class="click-hint">이 달은 추정치입니다. FCS 순증가는 제공된 월별 계획 대비 실적 기반, 나머지 항목은 3~6월 추세 기반 추정입니다.</div>`;
+  } else {
+    note.innerHTML = '';
+  }
+
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  const monthData = DATA.data[currentMonth];
+
+  DATA.items.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.dataset.itemKey = item.key;
+    if(item.key === activeItemKey) tr.classList.add('active-row');
+    const targetDisplay = item.key==='순증가'
+      ? DATA.regions.map(r=>monthData[item.key][r].target).join('/')
+      : fmtTarget(item, monthData[item.key][1].target);
+
+    let cellsHtml = '';
+    DATA.regions.forEach(r=>{
+      const cell = monthData[item.key][r];
+      const tag = cell.achieved ? '<span class="achieved-tag">달성</span>' : '';
+      cellsHtml += `<td>${fmtActualCell(item, cell.actual)}${tag}</td>`;
+    });
+
+    tr.innerHTML = `
+      <td class="item-col"><span class="item-name">${item.label}</span><span class="item-mult">(${item.weight_percent}%)</span></td>
+      <td class="target-val">${targetDisplay}</td>
+      ${cellsHtml}
+    `;
+    tr.onclick = ()=>{
+      activeItemKey = (activeItemKey===item.key) ? null : item.key;
+      renderTable();
+      renderDetail();
+    };
+    tbody.appendChild(tr);
+  });
+}
+
+function renderDetail(){
+  const panel = document.getElementById('detailPanel');
+  if(!activeItemKey){ panel.classList.remove('open'); return; }
+  panel.classList.add('open');
+  const item = DATA.items.find(it=>it.key===activeItemKey);
+  document.getElementById('detailTitle').textContent = `${item.label} · 3~9월 지역별 추이`;
+  document.getElementById('detailSub').textContent =
+    item.key==='연차' ? '리더+매니저 평균 연차소진율 기준 · 실선(실적) / 점선(추정, 7~9월 연말 소진 압박 가속 반영)'
+    : '실선(3~6월 실적) / 점선(7~9월 추정) · 목표선은 회색 점선';
+
+  const ctx = document.getElementById('itemChart');
+  const container = ctx.parentElement;
+  const labels = DATA.months.map(m=>m+'월');
+
+  const datasets = DATA.regions.map(r=>{
+    const pts = DATA.months.map(m=>itemValueForChart(item, DATA.data[m][item.key][r]));
+    return {
+      label: REGION_NAME[r],
+      data: pts,
+      borderColor: REGION_COLOR_HEX[r],
+      backgroundColor: REGION_COLOR_HEX[r],
+      borderWidth: 2.5,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      tension: 0.3,
+      segment:{ borderDash: c => (c.p0DataIndex >= 3) ? [6,4] : undefined }
+    };
+  });
+
+  // target reference line(s)
+  if(item.key !== '순증가'){
+    const targetPts = DATA.months.map(m=>DATA.data[m][item.key][1].target);
+    datasets.push({
+      label:'목표', data: targetPts, borderColor:'#B8B2A2', borderDash:[3,3],
+      borderWidth:1.5, pointRadius:0, tension:0
+    });
+  } else {
+    DATA.regions.forEach(r=>{
+      const t = DATA.data[9][item.key][r].target;
+      datasets.push({
+        label:`${REGION_NAME[r]} 목표`, data: DATA.months.map(()=>t),
+        borderColor: REGION_COLOR_HEX[r], borderDash:[2,3], borderWidth:1, pointRadius:0, tension:0,
+        _isTargetGhost:true
+      });
+    });
+  }
+
+  if(itemChartInst) itemChartInst.destroy();
+  itemChartInst = new Chart(ctx, {
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      layout:{padding:{right:6}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#22252B', borderColor:'#E7E2D6', borderWidth:1,
+          titleColor:'#fff', bodyColor:'#E7E2D6', padding:10,
+          filter: (tItem)=> !tItem.dataset._isTargetGhost
+        }
+      },
+      scales:{
+        x:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} },
+        y:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} }
+      },
+      animation:{
+        onComplete: ()=> attachEndLabels(itemChartInst, container, (ds)=> ds._isTargetGhost ? '' : ds.label)
+      }
+    }
+  });
+
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+renderBoard();
+renderExplain();
+renderChart();
+renderTabs();
+renderTable();
+renderDetail();
+</script>
+</body>
+</html>
