@@ -135,6 +135,16 @@
     font-size:12.5px;white-space:nowrap;pointer-events:none;
     transform:translateY(-50%);
   }
+  .chart-legend-row{
+    display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;
+    padding:10px 0 4px;
+  }
+  .chart-legend-row:empty{padding:0;}
+  .chart-legend-row span{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;
+    color:var(--ink-1);font-weight:600;
+  }
+  .chart-legend-row i{width:9px;height:9px;border-radius:50%;display:inline-block;}
 
   /* Month tabs */
   .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
@@ -194,6 +204,26 @@
     table{font-size:12px;}
     .chart-wrap{padding-right:8px;}
   }
+  @media(max-width:600px){
+    body{padding:18px 14px 48px;}
+    header{flex-direction:column;align-items:flex-start;}
+    .meta{text-align:left;}
+    h1{font-size:21px;}
+    .card .score{font-size:28px;}
+    .panel{padding:16px 14px 8px;}
+    .chart-wrap{height:240px;padding-right:4px;}
+  }
+  @media(max-width:480px){
+    .board{grid-template-columns:1fr;}
+  }
+  .table-scroll{
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+    margin:0 -14px;padding:0 14px;
+  }
+  .table-scroll table{min-width:560px;}
+  @media(min-width:601px){
+    .table-scroll{margin:0;padding:0;}
+  }
 </style>
 </head>
 <body>
@@ -218,6 +248,7 @@
     <h2>총점 추이 (3월 → 9월 추정)</h2>
     <div class="panel-sub">지역별 가중합산 총점 · 실선(3~6월 실적) / 점선(7~9월 추정)</div>
     <div class="chart-wrap"><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
+    <div class="chart-legend-row" id="trendChartLegend"></div>
   </div>
 
   <div class="panel">
@@ -225,6 +256,7 @@
     <div class="panel-sub">항목을 클릭하면 3~9월 지역별 추이 그래프를 볼 수 있습니다</div>
     <div class="tabs" id="tabs"></div>
     <div id="forecastNote"></div>
+    <div class="table-scroll">
     <table>
       <thead>
         <tr>
@@ -238,12 +270,14 @@
       </thead>
       <tbody id="tableBody"></tbody>
     </table>
+    </div>
     <div class="table-footnote">*손익개선타겟점 개선율은 M-1월 실적 반영 (EX. 9월 → 8월 실적)</div>
 
     <div class="detail-panel" id="detailPanel">
       <div class="detail-title" id="detailTitle"></div>
       <div class="detail-sub" id="detailSub"></div>
       <div class="chart-wrap"><div class="chart-box"><canvas id="itemChart"></canvas></div></div>
+      <div class="chart-legend-row" id="itemChartLegend"></div>
     </div>
   </div>
 
@@ -551,10 +585,27 @@ function renderExplain(){
 }
 
 // ---------- Direct end-labels for line charts ----------
-function attachEndLabels(chart, container, labelFn){
-  // remove old labels
+function isMobileView(){
+  return window.innerWidth <= 600;
+}
+
+function renderLegendFallback(legendEl, entries){
+  legendEl.innerHTML = entries
+    .filter(e=>e.label)
+    .map(e=>`<span><i style="background:${e.color}"></i>${e.label}</span>`)
+    .join('');
+}
+
+function attachEndLabels(chart, container, labelFn, legendEl){
   container.querySelectorAll('.end-label').forEach(el=>el.remove());
-  const meta0 = chart.getDatasetMeta(0);
+  if(legendEl) legendEl.innerHTML = '';
+  if(isMobileView()){
+    if(legendEl){
+      const entries = chart.data.datasets.map(ds=>({label: labelFn(ds), color: ds.borderColor}));
+      renderLegendFallback(legendEl, entries);
+    }
+    return;
+  }
   chart.data.datasets.forEach((ds, i)=>{
     const meta = chart.getDatasetMeta(i);
     const lastPoint = meta.data[meta.data.length-1];
@@ -609,7 +660,7 @@ function renderChart(){
         y:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} }
       },
       animation:{
-        onComplete: ()=> attachEndLabels(trendChartInst, container, (ds)=>ds.label)
+        onComplete: ()=> attachEndLabels(trendChartInst, container, (ds)=>ds.label, document.getElementById('trendChartLegend'))
       }
     }
   });
@@ -741,7 +792,7 @@ function renderDetail(){
         y:{ grid:{color:'#F0ECE2'}, ticks:{color:'#9AA0A8', font:{family:"'Space Grotesk',sans-serif"}} }
       },
       animation:{
-        onComplete: ()=> attachEndLabels(itemChartInst, container, (ds)=> ds._isTargetGhost ? '' : ds.label)
+        onComplete: ()=> attachEndLabels(itemChartInst, container, (ds)=> ds._isTargetGhost ? '' : ds.label, document.getElementById('itemChartLegend'))
       }
     }
   });
